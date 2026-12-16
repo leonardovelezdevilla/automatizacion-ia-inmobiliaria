@@ -1,0 +1,7 @@
+[Transcripción ficticia, escrita para la demo]
+
+Ya, a ver, esto lo hago todos los lunes en la mañana, más o menos una hora y media. Primero entro a Meta Ads, al administrador de anuncios, y descargo los formularios de clientes potenciales de la semana, eso sale en un CSV. Luego abro el Excel de ventas que está en el Drive y copio los leads, pero ojo que muchas veces vienen repetidos porque la misma persona llena dos veces, entonces los busco por celular y borro los duplicados a mano. Eso me toma su buen rato, unos veinte minutos.
+
+Después reviso cada lead y le pongo a qué proyecto le interesa, porque el formulario a veces dice el nombre del anuncio nomás y yo tengo que saber qué anuncio es de qué proyecto. Luego los reparto entre los asesores, más o menos parejo, aunque a veces el jefe me dice que a tal asesor le dé más. Les mando un WhatsApp a cada asesor con su lista. Y al final le paso al jefe un resumen de cuántos leads llegaron por proyecto, eso lo hago con una tabla dinámica y le mando captura.
+
+Ah, y si algún lead dice en el comentario que quiere descuento o que ya pagó algo, eso no lo reparto, eso se lo paso directo al jefe.

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #eef1ec; color: #1d2a1f; }
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; max-width: 960px; margin: 24px auto; padding: 0 12px; }
+  @media (max-width: 760px) { .app { grid-template-columns: 1fr; } }
+  .chat { background: #fff; border-radius: 12px; display: flex; flex-direction: column; height: 80vh; overflow: hidden; border: 1px solid #d5dccf; }
+  header { background: #2f5d3a; color: #fff; padding: 12px 16px; font-weight: 600; }
+  header small { display: block; font-weight: 400; opacity: .8; }
+  #msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; background: #f7f8f5; }
+  .m { max-width: 80%; padding: 8px 12px; border-radius: 10px; line-height: 1.4; white-space: pre-wrap; }
+  .cliente { align-self: flex-end; background: #d9f2c9; }
+  .bot { align-self: flex-start; background: #fff; border: 1px solid #e2e6de; }
+  .aviso { align-self: center; font-size: 12px; color: #8a5a00; background: #fff4d6; padding: 4px 10px; border-radius: 999px; }
+  form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #e2e6de; }
+  input { flex: 1; padding: 10px 12px; border: 1px solid #c8d0c2; border-radius: 8px; font-size: 15px; }
+  button { background: #2f5d3a; color: #fff; border: 0; border-radius: 8px; padding: 0 16px; font-size: 15px; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  .panel { background: #fff; border-radius: 12px; border: 1px solid #d5dccf; padding: 16px; align-self: start; }
+  .panel h2 { font-size: 14px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .5px; color: #5b6b5d; }
+  .panel dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 14px; }
+  .panel dt { color: #5b6b5d; }
+  .panel dd { margin: 0; font-weight: 600; }
+  .t-caliente { color: #b3261e; } .t-tibio { color: #a15c00; } .t-frio { color: #2b5a9b; }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="chat">
+    <header>Asistente de lotes campestres<small>Demo · las respuestas las genera IA con el catálogo de la hoja</small></header>
+    <div id="msgs"></div>
+    <form id="f">
+      <input id="t" autocomplete="off" placeholder="Escribe como si fueras un cliente…" required>
+      <button id="b">Enviar</button>
+    </form>
+  </section>
+  <aside class="panel">
+    <h2>Lead en el CRM (en vivo)</h2>
+    <dl id="lead"><dt>Estado</dt><dd>Sin datos aún</dd></dl>
+  </aside>
+</div>
+<script>
+  var sesion = Math.random().toString(36).slice(2, 10);
+  var msgs = document.getElementById('msgs');
+  function burbuja(texto, clase) {
+    var d = document.createElement('div');
+    d.className = 'm ' + clase; d.textContent = texto;
+    msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+  }
+  function pintarLead(l) {
+    var campos = [['Nombre', l.nombre], ['Celular', l.celular], ['Presupuesto', l.presupuesto],
+      ['Plazo', l.plazo_meses ? l.plazo_meses + ' meses' : ''], ['Proyecto', l.proyecto_interes],
+      ['Visita', l.fecha_visita], ['Puntaje', l.puntaje + '/100'], ['Temperatura', l.temperatura], ['Etapa', l.etapa]];
+    var dl = document.getElementById('lead'); dl.innerHTML = '';
+    campos.forEach(function (c) {
+      var dt = document.createElement('dt'); dt.textContent = c[0];
+      var dd = document.createElement('dd'); dd.textContent = c[1] || '—';
+      if (c[0] === 'Temperatura') dd.className = 't-' + String(c[1]).replace('í', 'i');
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+  }
+  burbuja('Hola 👋 Soy el asistente virtual. ¿Te ayudo con precios, financiamiento o una visita?', 'bot');
+  document.getElementById('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var input = document.getElementById('t'), boton = document.getElementById('b');
+    var texto = input.value.trim(); if (!texto) return;
+    burbuja(texto, 'cliente'); input.value = ''; boton.disabled = true;
+    google.script.run
+      .withSuccessHandler(function (r) {
+        burbuja(r.respuesta, 'bot'); pintarLead(r.lead);
+        if (r.derivado) burbuja('Conversación derivada a un asesor humano', 'aviso');
+        boton.disabled = false; input.focus();
+      })
+      .withFailureHandler(function (err) {
+        burbuja('Error: ' + err.message, 'aviso'); boton.disabled = false;
+      })
+      .mensajeDesdeChatWeb(sesion, texto);
+  });
+</script>
+</body>
+</html>

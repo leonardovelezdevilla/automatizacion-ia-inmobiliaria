@@ -1,0 +1,30 @@
+{
+  "titulo": "Distribución semanal de leads de Meta Ads a los asesores",
+  "objetivo": "Que cada asesor reciba cada lunes sus leads nuevos, sin duplicados y con el proyecto de interés identificado, y que la jefatura conozca cuántos leads llegaron por proyecto.",
+  "alcance": "Desde la descarga de los formularios de Meta Ads hasta el envío del resumen a la jefatura.",
+  "dueno": "Asistente comercial",
+  "veces_por_mes": 4,
+  "herramientas": ["Meta Ads (administrador de anuncios)", "Excel de ventas en Google Drive", "WhatsApp"],
+  "pasos": [
+    {"numero": 1, "accion": "Descargar en CSV los formularios de clientes potenciales de la semana", "responsable": "Asistente comercial", "herramienta": "Meta Ads", "detalle": null, "minutos_estimados": 10, "control_humano": false},
+    {"numero": 2, "accion": "Copiar los leads al Excel de ventas", "responsable": "Asistente comercial", "herramienta": "Excel de ventas", "detalle": null, "minutos_estimados": 10, "control_humano": false},
+    {"numero": 3, "accion": "Eliminar los leads duplicados buscando por celular", "responsable": "Asistente comercial", "herramienta": "Excel de ventas", "detalle": "La misma persona suele llenar el formulario dos veces.", "minutos_estimados": 20, "control_humano": false},
+    {"numero": 4, "accion": "Asignar a cada lead el proyecto de interés según el anuncio", "responsable": "Asistente comercial", "herramienta": "Excel de ventas", "detalle": "El formulario trae el nombre del anuncio, no el del proyecto.", "minutos_estimados": 15, "control_humano": false},
+    {"numero": 5, "accion": "Separar los leads que piden descuento o dicen que ya pagaron y enviarlos a la jefatura", "responsable": "Asistente comercial", "herramienta": "WhatsApp", "detalle": null, "minutos_estimados": 5, "control_humano": true},
+    {"numero": 6, "accion": "Repartir los leads entre los asesores", "responsable": "Asistente comercial", "herramienta": "Excel de ventas", "detalle": "Reparto parejo, salvo indicación de la jefatura.", "minutos_estimados": 10, "control_humano": true},
+    {"numero": 7, "accion": "Enviar a cada asesor su lista por WhatsApp", "responsable": "Asistente comercial", "herramienta": "WhatsApp", "detalle": null, "minutos_estimados": 10, "control_humano": false},
+    {"numero": 8, "accion": "Enviar a la jefatura el resumen de leads por proyecto", "responsable": "Asistente comercial", "herramienta": "Excel de ventas", "detalle": "Tabla dinámica y captura de pantalla.", "minutos_estimados": 10, "control_humano": false}
+  ],
+  "oportunidades_automatizacion": [
+    {"paso": 1, "propuesta": "Conectar los formularios de Meta Ads a Google Sheets para que los leads entren solos", "ahorro_minutos": 10, "riesgo": "bajo"},
+    {"paso": 3, "propuesta": "Quitar duplicados con Apps Script usando el celular normalizado como llave", "ahorro_minutos": 20, "riesgo": "bajo"},
+    {"paso": 4, "propuesta": "Tabla de equivalencias anuncio → proyecto que se aplique automáticamente", "ahorro_minutos": 15, "riesgo": "bajo"},
+    {"paso": 7, "propuesta": "Enviar la lista a cada asesor con un mensaje automático", "ahorro_minutos": 10, "riesgo": "medio"},
+    {"paso": 8, "propuesta": "Tablero en Looker Studio que se actualice solo y reemplace la captura", "ahorro_minutos": 10, "riesgo": "bajo"}
+  ],
+  "preguntas_pendientes": [
+    "¿Qué criterio usa la jefatura cuando pide darle más leads a un asesor?",
+    "¿Dónde está la lista oficial de qué anuncio corresponde a qué proyecto?",
+    "¿Qué se hace con un lead que ya fue atendido antes por otro asesor?"
+  ]
+}

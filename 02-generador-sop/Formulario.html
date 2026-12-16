@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  body { font-family: system-ui, sans-serif; background: #f4f5f7; color: #1f2430; margin: 0; }
+  main { max-width: 760px; margin: 32px auto; padding: 0 16px; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  p.sub { color: #5c6475; margin-top: 0; }
+  label { display: block; font-weight: 600; margin: 16px 0 6px; }
+  textarea, input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #c9cfda; border-radius: 8px; font: inherit; }
+  textarea { min-height: 220px; }
+  button { margin-top: 16px; background: #1f4fd1; color: #fff; border: 0; border-radius: 8px; padding: 12px 18px; font-size: 15px; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  .res { margin-top: 24px; background: #fff; border: 1px solid #dde1e8; border-radius: 10px; padding: 16px; display: none; }
+  .kpis { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+  .kpi { background: #eef2ff; border-radius: 8px; padding: 10px 14px; }
+  .kpi b { display: block; font-size: 20px; }
+  pre { white-space: pre-wrap; background: #f7f8fa; padding: 12px; border-radius: 8px; max-height: 360px; overflow: auto; }
+  .error { color: #b3261e; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Generador de SOP con IA</h1>
+  <p class="sub">Graba cómo haces una tarea, pega la transcripción y obtén el procedimiento en Google Docs.</p>
+  <label for="t">Transcripción o notas</label>
+  <textarea id="t" placeholder="Ej.: «Todos los lunes descargo de Meta Ads los leads de la semana, los paso al Excel de ventas…»"></textarea>
+  <label for="u">…o enlace a un Google Doc con la transcripción (opcional)</label>
+  <input id="u" placeholder="https://docs.google.com/document/d/…">
+  <button id="b">Generar SOP</button>
+  <section class="res" id="r"></section>
+</main>
+<script>
+  document.getElementById('b').addEventListener('click', function () {
+    var b = this, r = document.getElementById('r');
+    b.disabled = true; b.textContent = 'Generando…';
+    google.script.run
+      .withSuccessHandler(function (x) {
+        r.style.display = 'block'; r.innerHTML = '';
+        var h = document.createElement('h2'); h.textContent = x.titulo; r.appendChild(h);
+        var a = document.createElement('a'); a.href = x.url; a.textContent = 'Abrir el SOP en Google Docs'; r.appendChild(a);
+        var k = document.createElement('div'); k.className = 'kpis';
+        [['Min por ejecución', x.tiempos.minutos_por_ejecucion], ['Ahorro posible', x.tiempos.porcentaje_ahorro + ' %'],
+         ['Horas al mes', x.tiempos.horas_ahorradas_al_mes]].forEach(function (p) {
+          var d = document.createElement('div'); d.className = 'kpi';
+          var v = document.createElement('b'); v.textContent = p[1]; d.appendChild(v);
+          d.appendChild(document.createTextNode(p[0])); k.appendChild(d);
+        });
+        r.appendChild(k);
+        if (x.advertencias.length) {
+          var w = document.createElement('p'); w.className = 'error';
+          w.textContent = 'Revisar: ' + x.advertencias.join(' '); r.appendChild(w);
+        }
+        var pre = document.createElement('pre'); pre.textContent = x.markdown; r.appendChild(pre);
+        b.disabled = false; b.textContent = 'Generar SOP';
+      })
+      .withFailureHandler(function (e) {
+        r.style.display = 'block'; r.innerHTML = '';
+        var p = document.createElement('p'); p.className = 'error'; p.textContent = e.message; r.appendChild(p);
+        b.disabled = false; b.textContent = 'Generar SOP';
+      })
+      .generarSop(document.getElementById('t').value, document.getElementById('u').value.trim());
+  });
+</script>
+</body>
+</html>
