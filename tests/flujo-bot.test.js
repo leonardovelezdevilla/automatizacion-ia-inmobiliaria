@@ -86,3 +86,32 @@ test('verificación del webhook de WhatsApp', () => {
   const mal = bot.ctx.doGet({ parameter: { 'hub.mode': 'subscribe', 'hub.verify_token': 'otro', 'hub.challenge': '42' } });
   assert.notEqual(mal, '42');
 });
+
+const mensajeWa = (id, body) => ({ postData: { contents: JSON.stringify({ entry: [{ changes: [{ value: {
+  contacts: [{ profile: { name: 'Luis' } }],
+  messages: [{ id, from: '51912345678', type: 'text', text: { body } }]
+} }] }] }) } });
+
+test('WhatsApp: el segundo mensaje recuerda el primero y no duplica el lead', () => {
+  const bot = cargarBot({
+    propiedades: { ANTHROPIC_API_KEY: 'k' },
+    respuestasClaude: [turno('Hola, ¿qué presupuesto tienes?', {}), turno('Perfecto.', { presupuesto: '40 mil' })]
+  });
+  bot.ctx.doPost(mensajeWa('m1', 'Hola'));
+  bot.ctx.doPost(mensajeWa('m2', '40 mil'));
+  assert.equal(bot.hojas.Leads.filas.length, 2);
+  assert.equal(bot.llamadasClaude[1].messages.length, 3);
+});
+
+test('WhatsApp: un mensaje reenviado por Meta se atiende una sola vez', () => {
+  const bot = cargarBot({ propiedades: { ANTHROPIC_API_KEY: 'k' }, respuestasClaude: [turno('Hola', {}), turno('Hola', {})] });
+  bot.ctx.doPost(mensajeWa('m1', 'Hola'));
+  bot.ctx.doPost(mensajeWa('m1', 'Hola'));
+  assert.equal(bot.llamadasClaude.length, 1);
+});
+
+test('un mensaje con forma de fórmula se guarda como texto', () => {
+  const bot = cargarBot();
+  bot.ctx.mensajeDesdeChatWeb('f', '=IMPORTXML("https://ejemplo.com","//a")');
+  assert.match(bot.hojas.Conversaciones.filas[1][3], /^=IMPORTXML/);
+});

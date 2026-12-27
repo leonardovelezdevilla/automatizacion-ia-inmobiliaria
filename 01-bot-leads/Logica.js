@@ -6,11 +6,30 @@
 /** Etapas del embudo, en orden. */
 var ETAPAS = ['nuevo', 'en_conversacion', 'calificado', 'visita_agendada', 'derivado_a_humano'];
 
-/** Temas que el bot NUNCA resuelve solo: pasan a una persona. */
+/**
+ * Temas que el bot NUNCA resuelve solo: pasan a una persona.
+ * Se comparan como palabras completas y sin tildes («confirmar» no es «firmar»).
+ */
 var TEMAS_SENSIBLES = [
-  'descuento', 'rebaja', 'contrato', 'firma', 'separar', 'separación', 'reembolso',
-  'devolución', 'devolucion', 'reclamo', 'queja', 'abogado', 'legal', 'factura'
+  'descuentos?', 'rebajas?', 'rebajar(?:me|lo)?', 'contratos?', 'firmas?', 'firmar(?:lo)?', 'separar(?:lo|la)?',
+  'separacion', 'reembolsos?', 'devolucion(?:es)?', 'reclamos?', 'reclamar', 'quejas?', 'abogad[oa]s?',
+  'legal(?:es|mente)?', 'denuncias?', 'indecopi', 'facturas?'
 ];
+
+/** Minúsculas y sin tildes, para comparar textos. */
+function sinTildes(texto) {
+  return String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Texto listo para guardar en Sheets. Sin esto, Sheets lee «=...» como fórmula
+ * (cualquiera podría escribirla por WhatsApp) y convierte los celulares en números.
+ * El apóstrofo inicial es la marca de «texto» de Sheets: no se ve ni se lee después.
+ */
+function celdaSegura(valor) {
+  if (typeof valor !== 'string') return valor;
+  return /^\s*[=+\-@']/.test(valor) || /^\s*\d[\d\s.,/:-]*$/.test(valor) ? "'" + valor : valor;
+}
 
 /**
  * Normaliza un celular peruano a formato internacional (51XXXXXXXXX).
@@ -28,25 +47,29 @@ function normalizarCelular(texto) {
 function extraerMonto(texto) {
   if (texto === null || texto === undefined || texto === '') return null;
   if (typeof texto === 'number') return texto;
-  var t = String(texto).toLowerCase().replace(/,/g, '');
-  var m = t.match(/(\d+(?:\.\d+)?)\s*(mil|k|m\b|millon|millón)?/);
+  var t = sinTildes(texto)
+    .replace(/(\d)[.,\s](?=\d{3}(?!\d))/g, '$1') // miles: 45,000 · 45.000 · 45 000
+    .replace(/,/g, '.');
+  var U = '(millon(?:es)?|mil|k|m)?(?![a-z])';
+  // «entre 40 y 50 mil»: la unidad vale para los dos; se toma el monto mayor, que es el tope
+  var rango = t.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*' + U + '\\s*(?:-|a|y|hasta)\\s*(?:s/|us\\$|\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*' + U));
+  var m = rango && Number(rango[3]) >= Number(rango[1]) ? [null, rango[3], rango[4] || rango[2]]
+    : t.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*' + U));
   if (!m) return null;
   var n = parseFloat(m[1]);
   var sufijo = m[2] || '';
   if (sufijo === 'mil' || sufijo === 'k') n = n * 1000;
-  if (sufijo === 'm' || sufijo.indexOf('mill') === 0) n = n * 1000000;
-  var enDolares = /\$|usd|dólar|dolar/.test(t);
+  else if (sufijo) n = n * 1000000;
+  var enDolares = /\$|usd|dolar/.test(t);
   if (enDolares) n = n * 3.75; // tipo de cambio referencial, configurable en producción
   return Math.round(n);
 }
 
 /** ¿El mensaje toca un tema sensible que debe ver una persona? */
 function requiereHumano(mensaje) {
-  var t = String(mensaje || '').toLowerCase();
-  for (var i = 0; i < TEMAS_SENSIBLES.length; i++) {
-    if (t.indexOf(TEMAS_SENSIBLES[i]) !== -1) return true;
-  }
-  return /hablar con (una )?persona|asesor humano|un humano/.test(t);
+  var t = sinTildes(mensaje);
+  if (new RegExp('\\b(?:' + TEMAS_SENSIBLES.join('|') + ')\\b').test(t)) return true;
+  return /hablar con (una |un )?(persona|asesora?)|asesora? humano|un humano/.test(t);
 }
 
 /**
@@ -137,7 +160,7 @@ function formatoMiles(n) {
 if (typeof module !== 'undefined') {
   module.exports = {
     ETAPAS: ETAPAS, normalizarCelular: normalizarCelular, extraerMonto: extraerMonto,
-    requiereHumano: requiereHumano, puntuarLead: puntuarLead, temperatura: temperatura,
+    requiereHumano: requiereHumano, sinTildes: sinTildes, celdaSegura: celdaSegura, puntuarLead: puntuarLead, temperatura: temperatura,
     fusionarLead: fusionarLead, siguienteEtapa: siguienteEtapa,
     respuestaModoDemo: respuestaModoDemo, formatoMiles: formatoMiles
   };

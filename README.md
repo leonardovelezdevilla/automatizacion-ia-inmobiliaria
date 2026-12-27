@@ -45,7 +45,7 @@ Tres soluciones para pasar de procesos manuales a **bots y automatizaciones que 
 npm test
 ```
 
-20 pruebas con `node:test`, sin dependencias externas: reglas del bot, validación de SOP, sincronización de la documentación y **el flujo completo del bot** (chat web y webhook de WhatsApp) sobre un simulador de los servicios de Apps Script. Corren en cada *push* con GitHub Actions.
+23 pruebas con `node:test`, sin dependencias externas: reglas del bot, validación de SOP, sincronización de la documentación y **el flujo completo del bot** (chat web y webhook de WhatsApp) sobre un simulador de los servicios de Apps Script. Corren en cada *push* con GitHub Actions.
 
 ## Pruébalo en 2 minutos
 
@@ -54,7 +54,7 @@ Sin cuentas ni claves:
 ```bash
 git clone https://github.com/leonardovelezdevilla/automatizacion-ia-inmobiliaria
 cd automatizacion-ia-inmobiliaria
-npm test                 # 20 pruebas: reglas, SOP y flujo completo del bot
+npm test                 # 23 pruebas: reglas, SOP y flujo completo del bot
 ```
 
 - Ejemplo real de entrada y salida del generador de SOP: [`02-generador-sop/ejemplo/`](02-generador-sop/ejemplo/) (transcripción → SOP en Markdown y JSON).

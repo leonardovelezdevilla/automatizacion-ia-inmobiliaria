@@ -69,6 +69,12 @@ function doPost(e) {
     var valor = cuerpo.entry[0].changes[0].value;
     if (!valor.messages) return ContentService.createTextOutput('ok'); // estados de entrega, etc.
     var msg = valor.messages[0];
+    // Meta reenvía el mismo mensaje si la respuesta demora: se atiende una sola vez.
+    if (msg.id) {
+      var cache = CacheService.getScriptCache();
+      if (cache.get('wa-' + msg.id)) return ContentService.createTextOutput('ok');
+      cache.put('wa-' + msg.id, '1', 21600);
+    }
     if (msg.type !== 'text') {
       enviarWhatsApp(msg.from, 'Por ahora solo leo mensajes de texto. ¿Me lo escribes, por favor?');
       return ContentService.createTextOutput('ok');
@@ -177,18 +183,18 @@ function leerCatalogo() {
 
 function leerHistorial(idCliente, n) {
   return filasComoObjetos(hoja('Conversaciones'))
-    .filter(function (m) { return m.id_cliente === idCliente; })
+    .filter(function (m) { return String(m.id_cliente) === String(idCliente); })
     .slice(-n);
 }
 
 function guardarMensaje(idCliente, rol, mensaje) {
-  hoja('Conversaciones').appendRow([new Date(), idCliente, rol, mensaje]);
+  hoja('Conversaciones').appendRow([new Date(), idCliente, rol, mensaje].map(celdaSegura));
 }
 
 function actualizarLead(idCliente, canal, datos, derivar) {
   var sh = hoja('Leads');
   var enc = HOJAS.leads;
-  var existente = filasComoObjetos(sh).filter(function (l) { return l.id_cliente === idCliente; })[0];
+  var existente = filasComoObjetos(sh).filter(function (l) { return String(l.id_cliente) === String(idCliente); })[0];
   var base = existente || { id_cliente: idCliente, canal: canal, etapa: 'nuevo', creado: new Date() };
   var lead = fusionarLead(base, datos);
   if (lead.celular) lead.celular = normalizarCelular(lead.celular) || lead.celular;
@@ -200,7 +206,7 @@ function actualizarLead(idCliente, canal, datos, derivar) {
   lead.etapa = siguienteEtapa(base.etapa, lead, derivar);
   lead.actualizado = new Date();
 
-  var fila = enc.map(function (c) { return lead[c] === undefined ? '' : lead[c]; });
+  var fila = enc.map(function (c) { return lead[c] === undefined ? '' : celdaSegura(lead[c]); });
   if (existente) sh.getRange(existente._fila, 1, 1, enc.length).setValues([fila]);
   else sh.appendRow(fila);
 
@@ -212,7 +218,7 @@ function actualizarLead(idCliente, canal, datos, derivar) {
 }
 
 function registrarDerivacion(idCliente, motivo, ultimoMensaje) {
-  hoja('Derivaciones').appendRow([new Date(), idCliente, motivo || '', ultimoMensaje, false]);
+  hoja('Derivaciones').appendRow([new Date(), idCliente, motivo || '', ultimoMensaje, false].map(celdaSegura));
   avisarVentas('Conversación derivada a una persona: ' + idCliente, { motivo: motivo, ultimo_mensaje: ultimoMensaje });
 }
 
@@ -231,11 +237,12 @@ function enviarWhatsApp(para, texto) {
   var idTelefono = p.getProperty('WA_PHONE_NUMBER_ID');
   if (!token || !idTelefono) return;
   var version = p.getProperty('WA_API_VERSION') || 'v21.0';
-  UrlFetchApp.fetch('https://graph.facebook.com/' + version + '/' + idTelefono + '/messages', {
+  var r = UrlFetchApp.fetch('https://graph.facebook.com/' + version + '/' + idTelefono + '/messages', {
     method: 'post',
     contentType: 'application/json',
     headers: { Authorization: 'Bearer ' + token },
     payload: JSON.stringify({ messaging_product: 'whatsapp', to: para, type: 'text', text: { body: texto } }),
     muteHttpExceptions: true
   });
+  if (r.getResponseCode() >= 300) console.error('WhatsApp no aceptó el envío (código ' + r.getResponseCode() + ').');
 }

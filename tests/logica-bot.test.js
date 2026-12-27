@@ -24,6 +24,14 @@ test('extraerMonto entiende mil, k y dólares', () => {
   assert.equal(L.extraerMonto('$10 mil'), 37500);
   assert.equal(L.extraerMonto('no sé todavía'), null);
   assert.equal(L.extraerMonto(30000), 30000);
+  assert.equal(L.extraerMonto('45.000 soles'), 45000);
+  assert.equal(L.extraerMonto('45 000'), 45000);
+  assert.equal(L.extraerMonto('1 millón'), 1000000);
+  assert.equal(L.extraerMonto('1.5 millones'), 1500000);
+  assert.equal(L.extraerMonto('entre 40 y 50 mil'), 50000);
+  assert.equal(L.extraerMonto('de 40 mil a 50 mil'), 50000);
+  assert.equal(L.extraerMonto('40 mil en 2 meses'), 40000);
+  assert.equal(L.extraerMonto('US$ 12,500.50'), 46877);
 });
 
 test('requiereHumano detecta temas sensibles', () => {
@@ -31,6 +39,11 @@ test('requiereHumano detecta temas sensibles', () => {
   assert.equal(L.requiereHumano('Quiero hablar con una persona'), true);
   assert.equal(L.requiereHumano('Ya pagué y quiero mi devolución'), true);
   assert.equal(L.requiereHumano('¿Cuánto cuesta el lote?'), false);
+  assert.equal(L.requiereHumano('¿Cuándo se firma el contrato?'), true);
+  assert.equal(L.requiereHumano('Quiero hablar con un asesor'), true);
+  // «confirmar» contiene «firma»: antes se derivaba sin motivo
+  assert.equal(L.requiereHumano('¿Me confirmas la visita del sábado?'), false);
+  assert.equal(L.requiereHumano('Afirmativo'), false);
 });
 
 test('puntuarLead suma por presupuesto, plazo, contacto y visita', () => {
